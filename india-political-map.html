@@ -3,29 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173f3b">
 <title>India Political Map for Class 10</title>
 <meta name="claude:search" content="Interactive political map of India for Class 10 students on CBSE, ICSE and State Boards. Click any of the 28 states and 8 union territories for districts and statistics, follow history events one by one from Harappan sites to Independence and find syllabus places such as dams, mines and ports, compare states, sort a table, and practise map pointing quizzes with hints. Looks like a school atlas page.">
-<style>:root {
-  --sea: #dcebf2; --paper: #fbfaf6; --ink: #1d2b33; --ink2: #52626b; --line: #cfd6d8; --border: #5d4a55; --accent: #8c2f4b; --accent-ink: #fff; --halo: #ffffffd9;
-  --t0: #f8cfae; --t1: #f7e7a9; --t2: #cfe3bd; --t3: #dccfe8; --t4: #f5c9d6; --t5: #a9d6d3;
-  --q0: #cce3fd; --q1: #9dc8f7; --q2: #6aabf1; --q3: #257de0; --q4: #1757ac; --none: #eceae4;
-  --History: #8c2f4b; --Water: #1b64be; --Minerals: #3d3a37; --Industry: #a8480f; --Transport: #006c5b; --Cities: #6a4ce2; --ok: #006c10; --bad: #b3261e;
+<style>/* Palette shared with india-physical-map.html (light only, like that page). */
+:root {
+  --sea: #d4e4de; --paper: #fbfaf5; --ink: #183b37; --ink2: #48665b; --line: #dce2d9; --control: #bccac0; --border: #314d40; --accent: #23665b; --accent-ink: #fff; --select: #a74f23; --halo: #fcfaf1d9;
+  --t0: #b6c68f; --t1: #ead49d; --t2: #d18468; --t3: #e2dbca; --t4: #79a08b; --t5: #d0b983; /* relief and soil colours */
+  --q0: #d7dba3; --q1: #9ac4a7; --q2: #5da6a9; --q3: #3b7e9e; --q4: #385985; --none: #fdfcf3; /* rainfall ramp */
+  --History: #87507d; --Water: #1478a0; --Minerals: #4e5260; --Industry: #a54b24; --Transport: #23665b; --Cities: #496eb1; --ok: #2a7048; --bad: #9b3d2b;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) {
-    --sea: #10202a; --paper: #17201f; --ink: #edf1ef; --ink2: #a8b5b8; --line: #34434a; --border: #d9c3cd; --accent: #e796ae; --accent-ink: #2a0d17; --halo: #10181ce0;
-    --t0: #6b4638; --t1: #655a28; --t2: #41592f; --t3: #54456a; --t4: #6c3a4a; --t5: #2d5661;
-    --q0: #123a66; --q1: #1757ac; --q2: #2370cd; --q3: #519ced; --q4: #9dc8f7; --none: #2a3336;
-    --ok: #53c556; --bad: #ff8a80; color-scheme: dark;
-  }
-}
-:root[data-theme=dark] {
-    --sea: #10202a; --paper: #17201f; --ink: #edf1ef; --ink2: #a8b5b8; --line: #34434a; --border: #d9c3cd; --accent: #e796ae; --accent-ink: #2a0d17; --halo: #10181ce0;
-    --t0: #6b4638; --t1: #655a28; --t2: #41592f; --t3: #54456a; --t4: #6c3a4a; --t5: #2d5661;
-    --q0: #123a66; --q1: #1757ac; --q2: #2370cd; --q3: #519ced; --q4: #9dc8f7; --none: #2a3336;
-    --ok: #53c556; --bad: #ff8a80; color-scheme: dark;
-  }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -37,19 +25,19 @@ h2 { font: 600 17px/1.25 Georgia, "Times New Roman", serif; margin: 0; }
 h3 { font-size: 14px; margin: 16px 0 4px; }
 p { margin: 6px 0; }
 button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-height: 36px; }
-button:hover { border-color: var(--accent); }
+button { cursor: pointer; background: #fff; border: 1px solid var(--control); border-radius: 6px; padding: 6px 12px; min-height: 36px; }
+button:hover { background: #edf2e9; border-color: var(--accent); }
 button.main, nav button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 button.link { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 4px; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+:focus-visible { outline: 3px solid var(--select); outline-offset: 1px; }
 nav { display: flex; } nav button { border-radius: 0; margin-left: -1px; } nav button:first-child { border-radius: 6px 0 0 6px; } nav button:last-child { border-radius: 0 6px 6px 0; }
 .field { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink2); } .field.stack { flex-direction: column; align-items: stretch; gap: 4px; }
-select, input[type=text], #search { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 36px; max-width: 100%; }
+select, input[type=text], #search { background: #fff; color: var(--ink); border: 1px solid var(--control); border-radius: 6px; padding: 6px 8px; min-height: 36px; max-width: 100%; }
 .search { flex: 1 1 200px; } #search { width: 100%; max-width: 420px; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 350px; }
 main.two { grid-template-columns: minmax(0, 1fr) 380px; }
 aside { overflow-y: auto; padding: 14px 16px 24px; background: var(--paper); }
-#left { border-right: 1px solid var(--line); } #right { border-left: 1px solid var(--line); }
+#left { border-right: 1px solid var(--line); } #right { border-left: 1px solid var(--line); background: #fff; }
 .close { display: none; float: right; }
 .row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 .note { font-size: 13px; color: var(--ink2); }
@@ -62,7 +50,7 @@ aside { overflow-y: auto; padding: 14px 16px 24px; background: var(--paper); }
 #gStates path, #gDistricts path { vector-effect: non-scaling-stroke; stroke: var(--border); stroke-width: .8; stroke-linejoin: round; cursor: pointer; outline: none; }
 #gStates path:hover, #gStates path:focus-visible { stroke-width: 2.2; } #gStates.dim path:not(.sel) { fill: color-mix(in srgb, var(--f) 35%, var(--paper)); stroke-opacity: .5; }
 #gDistricts path { stroke-width: .6; } #gDistricts path:hover { stroke-width: 2; }
-#outline { fill: none; stroke: var(--accent); stroke-width: 2.4; vector-effect: non-scaling-stroke; pointer-events: none; stroke-linejoin: round; }
+#outline { fill: none; stroke: var(--select); stroke-width: 2.4; vector-effect: non-scaling-stroke; pointer-events: none; stroke-linejoin: round; }
 #march { fill: none; stroke: var(--History); stroke-width: 2.5; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 #over text { fill: var(--ink); stroke: var(--halo); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; pointer-events: none; font-size: 11.5px; }
 #over .s { font-weight: 650; letter-spacing: .03em; } #over .n { font-style: italic; font-family: Georgia, serif; letter-spacing: .14em; fill: var(--ink2); font-size: 12px; stroke: none; } #over .n.small { font-size: 9px; letter-spacing: 0; } #over .d { font-size: 10.5px; } #over .pl { font-weight: 550; } #over .c { font-size: 11px; }
