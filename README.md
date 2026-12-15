@@ -5,7 +5,8 @@ An interactive political map of India for CBSE, ICSE and State Board students. O
 - 28 states and 8 union territories, with districts, capitals, census figures, seats, soil, crops, minerals and industries
 - 183 places: the full CBSE 2026-27 map list, the political items on the ICSE 2027 list, and Class 9 and 10 history events
 - Colour the map by any statistic or by leading producers, compare two states, or sort the full table
-- Four quizzes: find the state, name the capital, map pointing, identify the place
+- A start screen for students: go through the states, or one history or geography topic, with Next and Previous
+- Four quizzes (find the state, name the capital, map pointing, identify the place) with hints and a round for past mistakes
 
 ## Change the data
 

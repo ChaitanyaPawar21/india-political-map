@@ -68,7 +68,7 @@ aside { overflow-y: auto; padding: 14px 16px 24px; background: var(--paper); }
 #cross { stroke: var(--ink); stroke-width: 2; fill: none; pointer-events: none; }
 #zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; } #zoom button { width: 42px; height: 42px; font-size: 22px; line-height: 1; padding: 0; }
 #back { position: absolute; left: 12px; top: 12px; } #sheetButtons { display: none; }
-#prompt { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; text-align: center; max-width: calc(100% - 24px); font-weight: 600; z-index: 2; }
+#prompt { position: absolute; top: 12px; left: 12px; right: 12px; width: fit-content; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; text-align: center; max-width: 560px; font-weight: 600; white-space: pre-line; z-index: 2; }
 #tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); padding: 4px 9px; border-radius: 5px; font-size: 13px; max-width: 240px; z-index: 3; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 10px 0; font-size: 14px; } dt { color: var(--ink2); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; } dd small { color: var(--ink2); white-space: nowrap; } dl.text { grid-template-columns: 82px 1fr; } dl.text dd { text-align: left; }
 .places { list-style: none; padding: 0; margin: 4px 0; } .places button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 4px; padding: 4px; } .places button:hover { background: var(--sea); }
@@ -77,10 +77,16 @@ table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabula
 #tableView { grid-column: 1 / -1; overflow: auto; padding: 0 16px 24px; } #tableView thead th { position: sticky; top: 0; background: var(--paper); padding: 4px; } #tableView thead button { border: 0; font-weight: 600; width: 100%; text-align: inherit; padding: 4px; } #tableView td:nth-child(2) { text-align: left; } #tableView tfoot th, #tableView tfoot td { font-weight: 700; }
 .opts { display: grid; gap: 8px; margin: 12px 0; } .opts button { text-align: left; padding: 10px 14px; min-height: 44px; } .opts .right { border: 2px solid var(--ok); } .opts .wrong { border: 2px solid var(--bad); }
 .good { color: var(--ok); font-weight: 650; } .poor { color: var(--bad); font-weight: 650; }
+.step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; } .step span { font-size: 13px; color: var(--ink2); white-space: nowrap; } .step + h2, .link + h2 { margin-top: 4px; } button:disabled { opacity: .5; cursor: default; } .opts button:disabled { opacity: 1; }
+button.link { display: block; margin: -6px 0 4px -4px; } .row button.link { margin: 0; white-space: nowrap; }
+.big { font-size: 18px; font-weight: 650; } .big span { font-size: 14px; font-weight: 400; color: var(--ink2); margin-right: 6px; } .fact { font-size: 16px; } .ask { white-space: pre-line; font-size: 16px; font-weight: 650; }
+details { border-top: 1px solid var(--line); } summary { cursor: pointer; padding: 10px 0; font-weight: 600; } summary small, .places small { font-weight: 400; color: var(--ink2); } .places span { flex: 1; }
+.boards, .opts { clear: both; } .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 20px; } progress { width: 100%; height: 8px; accent-color: var(--accent); margin-top: 8px; }
+@media (pointer: coarse) { button, select, #search { min-height: 44px; } .layer { min-height: 44px; } }
 @media (max-width: 1000px) { main { grid-template-columns: 220px minmax(0, 1fr) 300px; } }
 @media (max-width: 800px) {
   main, main.two { display: block !important; }
-  header { padding: 6px 10px; gap: 6px 10px; } h1 { font-size: 17px; } nav { flex: 1 1 100%; order: 3; } nav button { flex: 1; padding: 6px 4px; } .search { order: 4; flex: 1 1 100%; } #search { max-width: none; } header .field:last-child { margin-left: auto; }
+  header { padding: 6px 10px; gap: 6px 10px; } h1 { font-size: 17px; } nav { flex: 1 1 100%; order: 3; } nav button { flex: 1; padding: 6px 4px; } .search { order: 4; flex: 1 1 100%; } #search { max-width: none; } header .field:last-child { margin-left: auto; } .lbl { position: absolute; clip-path: inset(50%); } #board { width: 158px; }
   main { display: block; position: relative; } #stage, #tableView { position: absolute; inset: 0; }
   aside { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; z-index: 5; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 12px 12px 0 0; box-shadow: 0 -4px 20px #0003; display: none; } aside.open { display: block; } .close { display: block; }
   #sheetButtons { display: flex; gap: 8px; position: absolute; left: 12px; bottom: 12px; } #sheetButtons button { min-height: 42px; }

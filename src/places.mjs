@@ -24,14 +24,14 @@ export const layers = [
 // layer | name | state (PK, BD, NP = now outside India) | lat,lon | boards | fact | off = offshore, or the class (9, 10) for history
 // boards: C = on the CBSE 2026-27 map list, c = fits a CBSE Class 9 or 10 history topic but not on the map list, I = ICSE 2027 syllabus, S = State Board common core
 const rows = `
-congress|Calcutta session (Kolkata), 1920|WB|22.57,88.36|CS|Special session of September 1920. Approved Gandhiji's plan for a Non-Cooperation Movement.|10
-congress|Nagpur session, 1920|MH|21.15,79.09|CS|December 1920. Adopted the Non-Cooperation programme.|10
-congress|Madras session (Chennai), 1927|TN|13.08,80.27|CS|Decided to boycott the Simon Commission and declared complete independence as the goal.|10
-satyagraha|Kheda|GJ|22.75,72.68|CS|1918. Peasants hit by crop failure and plague asked for relief from land revenue.|10
+congress|Bombay session (Mumbai), 1885|MH|18.96,72.81|IS|First session of the Indian National Congress. W.C. Bonnerjee presided; A.O. Hume is named as the founder.|10
+congress|Calcutta session (Kolkata), 1886|WB|22.57,88.35|IS|Second session of the Congress. Dadabhai Naoroji presided.|10
+congress|Surat session, 1907|GJ|21.19,72.82|IS|The Congress split between Early Nationalists (Moderates) and Assertive Nationalists.|10
+satyagraha|Swadeshi Movement, Kolkata|WB|22.56,88.36|IS|1905. Boycott of British goods in protest against the Partition of Bengal.|10
+satyagraha|Dhaka, 1906|BD|23.81,90.41|IS|The All India Muslim League was founded here in December 1906.|10
 satyagraha|Champaran|BR|26.65,84.92|CS|1917. Movement of indigo cultivators against the oppressive plantation system.|10
 satyagraha|Ahmedabad|GJ|23.02,72.57|CS|1918. Satyagraha of the cotton mill workers.|10
-satyagraha|Jallianwala Bagh, Amritsar|PB|31.62,74.88|CIS|13 April 1919. General Dyer's troops fired on a peaceful gathering.|10
-satyagraha|Dandi|GJ|20.89,72.80|CIS|6 April 1930. Gandhiji broke the salt law after marching from Sabarmati Ashram, starting Civil Disobedience.|10
+satyagraha|Kheda|GJ|22.75,72.68|CS|1918. Peasants hit by crop failure and plague asked for relief from land revenue.|10
 dam|Salal|JK|33.14,74.81|CS|On the River Chenab.
 dam|Bhakra Nangal|HP|31.41,76.43|CIS|On the River Satluj. Supplies irrigation and hydel power to the north-west.
 dam|Tehri|UK|30.38,78.48|CS|On the River Bhagirathi. India's tallest dam.
@@ -177,20 +177,20 @@ reform|Arya Samaj, Mumbai|MH|18.95,72.82|IS|Founded in 1875 by Swami Dayananda S
 reform|Belur Math|WB|22.63,88.35|IS|Headquarters of the Ramakrishna Mission, which Swami Vivekananda founded in 1897.|10
 reform|First printing press, Goa|GA|15.50,73.91|cS|Brought by Portuguese missionaries in the mid-sixteenth century.|10
 reform|Deoband|UP|29.69,77.68|cS|Seminary founded in 1867. It published many fatwas in print.|10
-congress|Bombay session (Mumbai), 1885|MH|18.96,72.81|IS|First session of the Indian National Congress. W.C. Bonnerjee presided; A.O. Hume is named as the founder.|10
-congress|Calcutta session (Kolkata), 1886|WB|22.57,88.35|IS|Second session of the Congress. Dadabhai Naoroji presided.|10
-congress|Surat session, 1907|GJ|21.19,72.82|IS|The Congress split between Early Nationalists (Moderates) and Assertive Nationalists.|10
 congress|Lucknow session, 1916|UP|26.85,80.94|IS|The two wings of the Congress reunited, and the Congress and Muslim League signed the Lucknow Pact.|10
+congress|Calcutta session (Kolkata), 1920|WB|22.57,88.36|CS|Special session of September 1920. Approved Gandhiji's plan for a Non-Cooperation Movement.|10
+congress|Nagpur session, 1920|MH|21.15,79.09|CS|December 1920. Adopted the Non-Cooperation programme.|10
+congress|Madras session (Chennai), 1927|TN|13.08,80.27|CS|Decided to boycott the Simon Commission and declared complete independence as the goal.|10
 congress|Lahore session, 1929|PK|31.55,74.34|cIS|December 1929. Under Jawaharlal Nehru, the Congress declared Purna Swaraj as its goal.|10
-satyagraha|Swadeshi Movement, Kolkata|WB|22.56,88.36|IS|1905. Boycott of British goods in protest against the Partition of Bengal.|10
-satyagraha|Dhaka, 1906|BD|23.81,90.41|IS|The All India Muslim League was founded here in December 1906.|10
 satyagraha|Khilafat Committee, Mumbai|MH|18.96,72.83|cIS|Formed in Bombay in March 1919 to defend the Khalifa of the Ottoman Empire.|10
+satyagraha|Jallianwala Bagh, Amritsar|PB|31.62,74.88|CIS|13 April 1919. General Dyer's troops fired on a peaceful gathering.|10
 satyagraha|Awadh peasant movement|UP|25.90,81.95|cS|Led by Baba Ramchandra against talukdars and landlords. The Oudh Kisan Sabha was set up in 1920.|10
 satyagraha|Gudem Hills|AP|17.87,82.20|cS|Early 1920s. Alluri Sitarama Raju led a guerrilla struggle against forest laws.|10
 satyagraha|Assam tea gardens|AS|26.75,94.20|cS|During Non-Cooperation, plantation workers defied the Inland Emigration Act of 1859 and left for home. The marker shows the tea region.|10
 satyagraha|Chauri Chaura|UP|26.65,83.58|cIS|February 1922. A crowd set fire to a police station, and Gandhiji called off Non-Cooperation.|10
 satyagraha|Bardoli|GJ|21.12,73.11|cS|1928. Vallabhbhai Patel led peasants against higher land revenue.|10
 satyagraha|Sabarmati Ashram|GJ|23.06,72.58|cIS|The salt march to Dandi set out from here on 12 March 1930.|10
+satyagraha|Dandi|GJ|20.89,72.80|CIS|6 April 1930. Gandhiji broke the salt law after marching from Sabarmati Ashram, starting Civil Disobedience.|10
 satyagraha|Peshawar|PK|34.01,71.57|cS|April 1930. Crowds protested against the arrest of Abdul Ghaffar Khan, and many were killed.|10
 satyagraha|Sholapur (Solapur)|MH|17.66,75.91|cS|1930. Industrial workers attacked symbols of British rule after Gandhiji's arrest.|10
 satyagraha|Dharasana|GJ|20.69,72.90|S|May 1930. Peaceful volunteers were beaten at the salt works.|10

@@ -22,11 +22,12 @@ const show = (s, st) => s[st.k] == null ? 'Not available' : (st.k === 'lit' && s
 const rank = (s, k) => DATA.states.filter(o => o[k] > s[k]).length + 1;
 
 // ---------- state
-const S = { mode: 'explore', sel: null, place: null, colour: 'political', board: '', on: new Set(), quiz: null };
+function store0() { try { return JSON.parse(localStorage.getItem('india-map') || '{}'); } catch { return {}; } }
+const S = { mode: 'explore', sel: null, place: null, colour: 'political', board: store0().board || '', view: '', on: new Set(), quiz: null };
 const V = { k: 1, x: 0, y: 0 }; // screen = world * k + (x, y)
 const svg = $('map'), world = $('world'), over = $('over');
 let W = 800, H = 800;
-const store = { get() { try { return JSON.parse(localStorage.getItem('india-map') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('india-map', JSON.stringify(v)); } catch { /* private mode: scores last for this visit only */ } } };
+const store = { get: store0, set(v) { try { localStorage.setItem('india-map', JSON.stringify(v)); } catch { /* private mode: scores last for this visit only */ } } };
 const visible = p => !S.board || p.boards.includes(S.board) || (S.board === 'c' && p.boards.includes('C'));
 const ABROAD = { PK: 'Pakistan', BD: 'Bangladesh', NP: 'Nepal' }, quizPlaces = () => DATA.places.filter(p => visible(p) && byId[p.st]); // no outline to aim at outside India
 
@@ -175,32 +176,55 @@ function pickPlace(p, move) {
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const tags = p => [['C', 'CBSE map list'], ['c', 'CBSE'], ['I', 'ICSE'], ['S', 'State Board']].filter(([c]) => p.boards.includes(c)).map(([, n]) => n).concat(p.cls ? 'Class ' + p.cls : []).map(n => `<span class="tag">${n}</span>`).join('');
 const placeList = ps => `<ul class="places">${ps.map(p => `<li><button data-place="${p.i}">${icon(layerOf[p.layer])}<span>${esc(p.name)}</span></button></li>`).join('')}</ul>`;
+const STATE_ORDER = [...DATA.states].sort((a, b) => (a.type === 'UT') - (b.type === 'UT') || a.name.localeCompare(b.name)), topicPlaces = id => DATA.places.filter(p => p.layer === id && visible(p));
+const opened = new Set(); // sections the student opened stay open from one state to the next
+const sec = (t, html, n = '') => `<details data-t="${t}"${opened.has(t) ? ' open' : ''}><summary>${t}${n === '' ? '' : ` <small>${n}</small>`}</summary>${html}</details>`;
+const stepper = (list, x) => { const i = list.indexOf(x); return i < 0 ? '' : `<div class="step"><button data-step="-1"${i ? '' : ' disabled'}>‹ Previous</button><span>${i + 1} of ${list.length}</span><button class="main" data-step="1"${i + 1 < list.length ? '' : ' disabled'}>Next ›</button></div>`; };
+const choice = (attr, title, note) => `<button ${attr}><b>${title}</b><br><span class="note">${note}</span></button>`;
+function stateCard(s) {
+  const here = DATA.places.filter(q => q.st === s.id && visible(q)), ds = DATA.districts.filter(d => d.s === s.id), lead = DATA.producers.flatMap(pr => { const i = pr.list.findIndex(x => x[0] === s.id); return i < 0 ? [] : [`${pr.name} (${['1st', '2nd', '3rd'][i]})`]; });
+  const seats = ['ls', 'rs', 'as'], row = t => `<dt>${t.n}</dt><dd>${['rs', 'as'].includes(t.k) && !s[t.k] ? 'None' : show(s, t)}${seats.includes(t.k) ? '' : ` <small>rank ${rank(s, t.k)} of 36</small>`}</dd>`;
+  return `${stepper(STATE_ORDER, s)}<h2>${s.name}${s.alias && s.id === 'KL' ? ' (Kerala)' : ''}</h2><p class="note">${s.type === 'UT' ? 'Union territory' : 'State'}, formed ${s.formed}</p>
+    <p class="big"><span>Capital</span> ${s.capital}</p>${s.note ? `<p>${s.note}</p>` : ''}
+    <dl>${STATS.filter(t => t.card !== 0 && !seats.includes(t.k)).map(row).join('')}</dl>
+    <p class="note">Sex ratio means females per 1,000 males. People figures are from Census 2011, the latest completed census.</p>
+    ${sec('Soil, crops and industries', `<dl class="text"><dt>Main soil</dt><dd>${s.soil}</dd><dt>Crops</dt><dd>${s.crops}</dd><dt>Minerals</dt><dd>${s.minerals}</dd><dt>Industries</dt><dd>${s.industries}</dd>${lead.length ? `<dt>Top three in India</dt><dd>${lead.join(', ')}</dd>` : ''}</dl>`)}
+    ${here.length ? sec('Places to know here', placeList(here), here.length) : ''}
+    ${sec('Seats, language and literacy', `<dl>${STATS.filter(t => seats.includes(t.k)).map(row).join('')}<dt>Male / female literacy</dt><dd>${s.litM == null ? 'Not available' : s.litM.toFixed(2) + '% / ' + s.litF.toFixed(2) + '%'}</dd></dl><dl class="text"><dt>Official language</dt><dd>${s.lang}</dd></dl>`)}
+    ${sec('Districts', `<p>${ds.map(d => d.n).join(', ')}.</p><p class="note">${s.dnote} States create new districts often, so check the official count for exams.</p>`, ds.length)}`;
+}
+function placeCard(p) {
+  return `<button class="link" data-view="${p.layer}">‹ All: ${layerOf[p.layer].name}</button>${stepper(topicPlaces(p.layer), p)}<h2>${esc(p.name)}</h2><p class="note">${p.off ? 'Offshore, west of ' : ''}${byId[p.st]?.name || 'Now in ' + ABROAD[p.st]}</p><p class="fact">${esc(p.fact)}</p><p>${tags(p)}</p>${byId[p.st] ? `<button data-state="${p.st}">About ${byId[p.st].name}</button>` : ''}`;
+}
+function listCard() { // a group of topics, or the places in one topic
+  const v = S.view, l = layerOf[v], back = (to, n) => `<button class="link" data-view="${to}">‹ ${n}</button>`;
+  if (l) return `${l.group === 'History' ? back('history', 'History topics') : back('places', 'Geography topics')}<h2>${l.name}</h2><p>Go through them one by one, or choose one from the list.</p><p><button class="main" data-place="${topicPlaces(v)[0].i}">Start learning</button> <button data-topicquiz="${v}">Quiz me on these</button></p>${placeList(topicPlaces(v))}`;
+  return `${back('', 'Start')}<h2>${v === 'history' ? 'History topics' : 'Geography topics'}</h2><p>Choose a topic to see it on the map.</p><ul class="places">${DATA.layers.filter(l => (l.group === 'History') === (v === 'history') && topicPlaces(l.id).length).map(l => `<li><button data-view="${l.id}">${icon(l)}<span>${l.name}</span><small>${topicPlaces(l.id).length}</small></button></li>`).join('')}</ul>`;
+}
+function startCard() {
+  return `${store.get().board == null ? `<h2>First, choose your board</h2><div class="boards">${[['c', 'CBSE'], ['I', 'ICSE'], ['S', 'State Board'], ['', 'Show all']].map(([v, n]) => `<button data-board="${v}">${n}</button>`).join('')}</div>` : ''}<h2>What do you want to do?</h2><div class="opts">${choice('data-state="' + STATE_ORDER[0].id + '"', 'Learn the states', 'See them one by one, or tap any state on the map.')}${choice('data-view="history"', 'Learn history places', 'Events and sites from Class 9 and 10.')}${choice('data-view="places"', 'Learn geography places', 'Dams, mines, power plants, ports and more.')}${choice('data-mode-to="quiz"', 'Take a quiz', 'Practise for the map question.')}</div>`
+    + sec('India in numbers', `<dl><dt>States</dt><dd>28</dd><dt>Union territories</dt><dd>8</dd><dt>Area</dt><dd>32,87,263 km²</dd><dt>Population</dt><dd>${fmt(1210854977)}</dd><dt>Density</dt><dd>382 per km²</dd><dt>Literacy</dt><dd>73.0%</dd><dt>Male / female literacy</dt><dd>80.9% / 64.6%</dd><dt>Sex ratio</dt><dd>943</dd><dt>Lok Sabha seats</dt><dd>543</dd><dt>Rajya Sabha seats</dt><dd>245</dd></dl>
+    <p class="note">People figures are from Census 2011, the latest completed census. The next count is due to finish in early 2027. Many textbooks print the earlier provisional literacy figure of 74.04%.</p>
+    <p class="note">Rajya Sabha: 233 elected members and 12 nominated by the President. In December 2026 Parliament passed a bill to add Lok Sabha seats. The House keeps 543 until new constituencies are drawn.</p>`)
+    + sec('Largest and smallest', '<dl class="text"><dt>Area</dt><dd>Rajasthan is the largest state, Goa the smallest.</dd><dt>People</dt><dd>Uttar Pradesh has the most, Sikkim the fewest of any state.</dd><dt>Density</dt><dd>Bihar is the most crowded state, Arunachal Pradesh the least.</dd><dt>Literacy</dt><dd>Keralam is highest, Bihar lowest.</dd></dl>')
+    + '<p class="note">Boundary data: INDIAN-SHAPEFILES by datta07 (MIT licence), simplified. For study only, not for legal or navigation use.</p>';
+}
 function card() {
   if (S.mode !== 'explore') return;
-  const P = $('panel'), p = S.place, s = byId[S.sel]; let h = '';
-  if (p) h += `<h2>${esc(p.name)}</h2><p class="note">${layerOf[p.layer].name}, ${p.off ? 'offshore, west of ' : ''}${byId[p.st]?.name || 'now in ' + ABROAD[p.st]}</p><p>${esc(p.fact)}</p><p>${tags(p)}</p>${s ? '<hr>' : !byId[p.st] ? '' : `<button data-state="${p.st}">Open ${byId[p.st].name}</button>`}`;
-  if (s) {
-    const here = DATA.places.filter(q => q.st === s.id && visible(q)), ds = DATA.districts.filter(d => d.s === s.id), lead = DATA.producers.flatMap(pr => { const i = pr.list.findIndex(x => x[0] === s.id); return i < 0 ? [] : [`${pr.name} (${['1st', '2nd', '3rd'][i]})`]; });
-    h += `<h2>${s.name}${s.alias && s.id === 'KL' ? ' (Kerala)' : ''}</h2><p class="note">${s.type === 'UT' ? 'Union territory' : 'State'}</p>
-    <dl class="text"><dt>Capital</dt><dd><b>${s.capital}</b></dd><dt>Formed</dt><dd>${s.formed}</dd><dt>Official language</dt><dd>${s.lang}</dd></dl>
-    <dl>${STATS.filter(t => t.card !== 0).map(t => `<dt>${t.n}</dt><dd>${['rs', 'as'].includes(t.k) && !s[t.k] ? 'None' : show(s, t)}${['ls', 'rs', 'as'].includes(t.k) ? '' : ` <small>rank ${rank(s, t.k)} of 36</small>`}</dd>`).join('')}
-    <dt>Male / female literacy</dt><dd>${s.litM == null ? 'Not available' : s.litM.toFixed(2) + '% / ' + s.litF.toFixed(2) + '%'}</dd></dl>
-    <p class="note">Sex ratio is females per 1,000 males. Population, density, literacy and sex ratio: Census 2011, the latest completed census.</p>
-    <dl class="text"><dt>Main soil</dt><dd>${s.soil}</dd><dt>Crops</dt><dd>${s.crops}</dd><dt>Minerals</dt><dd>${s.minerals}</dd><dt>Industries</dt><dd>${s.industries}</dd>${lead.length ? `<dt>Top three in India</dt><dd>${lead.join(', ')}</dd>` : ''}</dl>
-    ${s.note ? `<p>${s.note}</p>` : ''}${here.length ? `<h3>Syllabus places here</h3>${placeList(here)}` : ''}
-    <h3>Districts on this map: ${ds.length}</h3><p class="note">${ds.map(d => d.n).join(', ')}.</p><p class="note">${s.dnote} States create new districts often, so check the official count for exams.</p>`;
-  }
-  if (!h) h = `<h2>India</h2><p>Choose a state on the map to see its districts, statistics and syllabus places.</p>
-    <dl><dt>States</dt><dd>28</dd><dt>Union territories</dt><dd>8</dd><dt>Area</dt><dd>32,87,263 km²</dd><dt>Population</dt><dd>${fmt(1210854977)}</dd><dt>Density</dt><dd>382 per km²</dd><dt>Literacy</dt><dd>73.0%</dd><dt>Male / female literacy</dt><dd>80.9% / 64.6%</dd><dt>Sex ratio</dt><dd>943</dd><dt>Lok Sabha seats</dt><dd>543</dd><dt>Rajya Sabha seats</dt><dd>245</dd></dl>
-    <p class="note">People figures are from Census 2011, the latest completed census. The next count is due to finish in early 2027. Many textbooks print the earlier provisional literacy figure of 74.04%.</p>
-    <p class="note">Rajya Sabha: 233 elected members and 12 nominated by the President. In December 2026 Parliament passed a bill to add Lok Sabha seats. The House keeps 543 until new constituencies are drawn.</p>
-    <h3>Largest and smallest</h3><dl class="text"><dt>Area</dt><dd>Rajasthan is the largest state, Goa the smallest.</dd><dt>People</dt><dd>Uttar Pradesh has the most, Sikkim the fewest of any state.</dd><dt>Density</dt><dd>Bihar is the most crowded state, Arunachal Pradesh the least.</dd><dt>Literacy</dt><dd>Keralam is highest, Bihar lowest.</dd></dl>
-    <p class="note">Boundary data: INDIAN-SHAPEFILES by datta07 (MIT licence), simplified. For study only, not for legal or navigation use.</p>`;
-  P.innerHTML = h; $('right').scrollTop = 0;
+  if (layerOf[S.view] && !topicPlaces(S.view).length) { S.view = ''; $('back').hidden = !S.sel; } // topic is empty for the chosen board
+  const s = byId[S.sel]; $('panel').innerHTML = S.place ? placeCard(S.place) : s ? stateCard(s) : S.view ? listCard() : startCard();
+  $('openRight').textContent = S.place || s ? 'Details' : S.view ? 'List' : 'Start'; $('right').scrollTop = 0;
 }
+function view(v) { // open a topic list and show only that topic on the map
+  S.place = null; if (S.sel) select(null, false); S.view = v;
+  S.on = new Set([layerOf[v] ? v : 'capital']); buildLayers(); card(); $('back').hidden = !S.view; home(); openSheet('right'); drawOver();
+}
+$('panel').addEventListener('toggle', e => { const t = e.target.dataset.t; if (t) e.target.open ? opened.add(t) : opened.delete(t); }, true);
 $('panel').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.place) pickPlace(DATA.places[b.dataset.place], true); else if (b.dataset.state) select(b.dataset.state);
+  const b = e.target.closest('button'), d = b?.dataset; if (!b || S.mode !== 'explore') return;
+  if (d.place) pickPlace(DATA.places[d.place], true); else if (d.state) { S.place = null; select(d.state); } else if ('view' in d) view(d.view);
+  else if ('board' in d) setBoard(d.board); else if (d.modeTo) setMode(d.modeTo); else if (d.topicquiz) { setMode('quiz'); startQuiz('identify', topicPlaces(d.topicquiz).filter(p => byId[p.st])); }
+  else if (d.step) { const p = S.place, list = p ? topicPlaces(p.layer) : STATE_ORDER, n = list[list.indexOf(p || byId[S.sel]) + +d.step]; p ? pickPlace(n, true) : select(n.id); ($('panel').querySelector(`[data-step="${d.step}"]:not(:disabled)`) || $('panel').querySelector('[data-step]:not(:disabled)'))?.focus({ preventScroll: true }); }
 });
 
 // ---------- compare
@@ -236,18 +260,21 @@ const TYPES = { find: ['Find the state', 'You get a name. Click the state on the
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const qKey = (t, q) => t + ':' + (q.id || q.name), capName = s => s.capital.split(/;| \(/)[0];
 function quizMenu() {
-  S.quiz = null; $('prompt').hidden = true; svg.classList.remove('pick'); $('cross').setAttribute('hidden', ''); $('outline').setAttribute('d', ''); const best = store.get().best || {}, n = quizPlaces().length;
-  $('panel').innerHTML = `<h2>Quiz</h2><p>Ten questions a round. Places come from the board chosen at the top (${n} places now). Ones you miss come back more often.</p><div class="opts">${Object.entries(TYPES).map(([k, [a, b]]) => `<button data-q="${k}"><b>${a}</b><br><span class="note">${b}${best[k + S.board] != null ? ` Best: ${best[k + S.board]} out of 10.` : ''}</span></button>`).join('')}</div>`;
+  S.quiz = null; $('mapHint').hidden = true; $('prompt').hidden = true; svg.classList.remove('pick'); $('cross').setAttribute('hidden', ''); $('outline').setAttribute('d', ''); const best = store.get().best || {}, n = quizPlaces().length, bad = mistakes().length;
+  $('panel').innerHTML = `<h2>Quiz</h2><p>Choose one. Each has ten questions, and you can ask for a hint.</p>${bad ? `<button class="main" data-mistakes>Practise my mistakes (${bad})</button>` : ''}<div class="opts">${Object.entries(TYPES).map(([k, [a, b]]) => `<button data-q="${k}"><b>${a}</b><br><span class="note">${b}${best[k + S.board] != null ? ` Best: ${best[k + S.board]} out of 10.` : ''}</span></button>`).join('')}</div><p class="note">Place questions use the board chosen at the top (${n} places now).</p>`;
   paint(); drawOver();
 }
-function startQuiz(type) {
-  const missed = store.get().missed || {}, pool = type === 'find' ? DATA.states : type === 'capital' ? DATA.states.filter(s => s.id !== 'CH' && s.id !== 'PY') : quizPlaces();
-  const items = pool.map(q => [Math.random() ** (1 / (1 + 3 * (missed[qKey(type, q)] || 0))), q]).sort((a, b) => b[0] - a[0]).slice(0, 10).map(x => x[1]);
-  S.quiz = { type, items: shuffle(items), i: 0, score: 0, wrong: [] }; if (innerWidth <= 800) closeSheets(); ask();
+// every question answered wrong before and not yet put right
+const mistakes = () => { const m = store.get().missed || {}; return Object.keys(TYPES).flatMap(t => poolOf(t).filter(q => m[qKey(t, q)]).map(q => [t, q])); };
+const poolOf = type => type === 'find' ? DATA.states : type === 'capital' ? DATA.states.filter(s => s.id !== 'CH' && s.id !== 'PY') : quizPlaces();
+function startQuiz(type, pool) { // type 'mix' takes ready [type, item] pairs; a pool limits the round to one topic
+  const missed = store.get().missed || {}, pairs = type === 'mix' ? pool : (pool || poolOf(type)).map(q => [type, q]);
+  const items = pairs.map(x => [Math.random() ** (1 / (1 + 3 * (missed[qKey(...x)] || 0))), x]).sort((a, b) => b[0] - a[0]).slice(0, 10).map(x => x[1]);
+  S.quiz = { round: type, pool, items: shuffle(items), i: 0, score: 0, wrong: [] }; if (innerWidth <= 800) closeSheets(); ask();
 }
 function ask() {
-  const Q = S.quiz, q = Q.q = Q.items[Q.i]; Q.done = false; Q.tap = null; Q.picked = null; $('outline').setAttribute('d', ''); hideTip();
-  const say = { find: `Find ${q.name}`, capital: `What is the capital of ${q.name}?`, locate: `Locate: ${q.name}`, identify: `Identify this: ${q.layer ? layerOf[q.layer].name.toLowerCase() : ''}` }[Q.type];
+  const Q = S.quiz; [Q.type, Q.q] = Q.items[Q.i]; const q = Q.q; Q.done = Q.hint = false; Q.tap = null; Q.picked = null; $('outline').setAttribute('d', ''); hideTip();
+  const say = { find: `Find ${q.name}`, capital: `What is the capital of ${q.name}?`, locate: `Locate: ${q.name}`, identify: 'Which place is marked?' }[Q.type];
   $('prompt').hidden = false; $('prompt').textContent = say; svg.classList.toggle('pick', Q.type === 'locate' || Q.type === 'find');
   Q.type === 'locate' ? $('cross').removeAttribute('hidden') : $('cross').setAttribute('hidden', '');
   if (Q.type === 'capital') { $('outline').setAttribute('d', q.d); $('outline').setAttribute('transform', 'scale(.1)'); }
@@ -260,25 +287,35 @@ function ask() {
   home(); quizPanel(); if (Q.opts) openSheet('right');
 }
 function answer(good, msg, part = 0) {
-  const Q = S.quiz; if (!Q || Q.done) return; Q.done = true; Q.score += good ? 1 : part; Q.msg = msg; Q.good = good; Q.part = part;
-  const st = store.get(), m = st.missed ||= {}, k = qKey(Q.type, Q.q); if (good) { m[k] = Math.max(0, (m[k] || 0) - 1); if (!m[k]) delete m[k]; } else { m[k] = Math.min(5, (m[k] || 0) + 1); Q.wrong.push(Q.q); } store.set(st);
-  $('prompt').textContent = (good ? 'Correct. ' : part ? 'Close. ' : 'Not quite. ') + msg; $('cross').setAttribute('hidden', '');
+  const Q = S.quiz; if (!Q || Q.done) return; Q.done = true; Q.score += Math.min(good ? 1 : part, Q.hint ? .5 : 1); Q.msg = msg; Q.good = good; Q.part = part;
+  const st = store.get(), m = st.missed ||= {}, k = qKey(Q.type, Q.q); if (good) { m[k] = Math.max(0, (m[k] || 0) - 1); if (!m[k]) delete m[k]; } else { m[k] = Math.min(5, (m[k] || 0) + 1); Q.wrong.push([Q.type, Q.q]); } store.set(st);
+  $('prompt').textContent = (good ? '✓ Correct. ' : part ? 'Close. ' : '✗ Not quite. ') + msg; $('cross').setAttribute('hidden', '');
   quizPanel(); drawOver(); openSheet('right'); if (innerWidth <= 800) home(); $('panel').querySelector('[data-next]')?.focus({ preventScroll: true });
 }
+// where in India, in words
+function region([x, y]) { const a = (x - INDIA[0]) / (INDIA[2] - INDIA[0]), b = (y - INDIA[1]) / (INDIA[3] - INDIA[1]); if (a > .72 && b < .62) return 'north-east'; return [b < .36 ? 'north' : b > .6 ? 'south' : '', a < .3 ? 'west' : a > .55 ? 'east' : ''].filter(Boolean).join('-') || 'centre'; }
+function hint() {
+  const Q = S.quiz, q = Q.q; Q.hint = true;
+  if (Q.opts) { const right = Q.type === 'capital' ? capName(q) : q.name, keep = shuffle(Q.opts.filter(o => o !== right))[0]; Q.opts = Q.opts.filter(o => o === right || o === keep); Q.say = 'Two wrong answers are gone.'; }
+  else if (Q.type === 'find') Q.say = `Look in the ${region(q.area < 700 ? q.p : q.c)} of India. Its capital is ${q.capital}.`;
+  else { Q.say = `It is ${q.off ? 'offshore, west of' : 'in'} ${byId[q.st].name}, which is outlined.`; $('outline').setAttribute('d', byId[q.st].d); $('outline').setAttribute('transform', 'scale(.1)'); }
+  $('prompt').textContent = $('prompt').textContent.split('\nHint: ')[0] + '\nHint: ' + Q.say; quizPanel();
+}
 function quizPanel() {
-  const Q = S.quiz, right = Q.type === 'capital' ? capName(Q.q) : Q.q.name;
-  $('panel').innerHTML = `<h2>${TYPES[Q.type][0]}</h2><p class="note">Question ${Q.i + 1} of ${Q.items.length}. Score ${Q.score}.</p><p><b>${$('prompt').textContent}</b></p>
-    ${Q.opts ? `<div class="opts">${Q.opts.map(o => `<button data-a="${esc(o)}"${Q.done ? ' disabled' : ''} class="${Q.done ? (o === right ? 'right' : o === Q.picked ? 'wrong' : '') : ''}">${Q.done && o === right ? '✓ ' : Q.done && o === Q.picked ? '✗ ' : ''}${esc(o)}</button>`).join('')}</div>` : Q.done ? '' : `<p class="note">${Q.type === 'locate' ? 'Tap the map. Within 75 km scores 1, within 200 km scores half. With a keyboard, move the map under the cross and press Enter.' : 'Click the state on the map.'}</p>`}
-    ${Q.done && Q.q.fact ? `<p>${esc(Q.q.fact)}</p>` : ''}${Q.done ? `<button class="main" data-next>${Q.i + 1 < Q.items.length ? 'Next question' : 'See result'}</button> ` : ''}<button data-quit>End quiz</button>`;
+  const Q = S.quiz, right = Q.type === 'capital' ? capName(Q.q) : Q.q.name; $('mapHint').hidden = !!Q.opts || Q.done || Q.hint;
+  $('panel').innerHTML = `<h2>${TYPES[Q.type][0]}</h2><progress max="${Q.items.length}" value="${Q.i + (Q.done ? 1 : 0)}" aria-label="Questions done"></progress><p class="note">Question ${Q.i + 1} of ${Q.items.length}. Score ${Q.score}.</p><p class="ask ${!Q.done ? '' : Q.good ? 'good' : Q.part ? '' : 'poor'}">${esc($('prompt').textContent)}</p>
+    ${Q.opts ? `<div class="opts">${Q.opts.map(o => `<button data-a="${esc(o)}"${Q.done ? ' disabled' : ''} class="${Q.done ? (o === right ? 'right' : o === Q.picked ? 'wrong' : '') : ''}">${Q.done && o === right ? '✓ ' : Q.done && o === Q.picked ? '✗ ' : ''}${esc(o)}</button>`).join('')}</div>` : Q.done ? '' : `<p class="note">${Q.type === 'locate' ? 'Tap the map where you think it is. Within 75 km scores 1, within 200 km scores half. With a keyboard, move the map under the cross and press Enter.' : 'Tap the state on the map.'}</p>`}
+    ${Q.done && Q.q.fact ? `<p>${esc(Q.q.fact)}</p>` : ''}${Q.done ? `<button class="main" data-next>${Q.i + 1 < Q.items.length ? 'Next question' : 'See result'}</button> ` : ''}${!Q.done && !Q.hint ? '<button data-hint>Hint (answer scores half)</button> ' : ''}<button data-quit>End quiz</button>`;
 }
 function result() {
-  const Q = S.quiz, st = store.get(), b = st.best ||= {}, k = Q.type + S.board; b[k] = Math.max(b[k] || 0, Q.score); store.set(st);
-  $('prompt').hidden = true; $('outline').setAttribute('d', ''); svg.classList.remove('pick'); const t = Q.type, wrong = Q.wrong; S.quiz = null; drawOver();
-  $('panel').innerHTML = `<h2>You scored ${Q.score} out of ${Q.items.length}</h2>${wrong.length ? `<h3>Revise these</h3><ul>${wrong.map(q => `<li>${esc(q.name)}${t === 'capital' ? ': ' + capName(q) : q.st ? ', ' + byId[q.st].name : ''}</li>`).join('')}</ul>` : '<p>Every answer was right.</p>'}<button class="main" data-q="${t}">Play again</button> <button data-quit>Other quizzes</button>`;
+  const Q = S.quiz, st = store.get(), b = st.best ||= {}, k = Q.round + S.board; if (!Q.pool) { b[k] = Math.max(b[k] || 0, Q.score); store.set(st); }
+  $('prompt').hidden = true; $('outline').setAttribute('d', ''); svg.classList.remove('pick'); const wrong = Q.wrong, share = Q.score / Q.items.length; S.quiz = null; S.last = Q; drawOver();
+  $('panel').innerHTML = `<h2>You scored ${Q.score} out of ${Q.items.length}</h2><p>${share === 1 ? 'Full marks.' : share >= .7 ? 'Good work. Only a few left to learn.' : share >= .4 ? 'You are getting there. Read the list below, then try those again.' : 'This one is hard at first. Read the list below, then try those again.'}</p>${wrong.length ? `<button class="main" data-again>Practise my mistakes</button><h3>Revise these</h3><ul>${wrong.map(([t, q]) => `<li>${esc(q.name)}${t === 'capital' ? ': ' + capName(q) : q.st ? ', ' + byId[q.st].name : ''}</li>`).join('')}</ul>` : ''}<button data-replay>Play again</button> <button data-quit>Other quizzes</button>`;
 }
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || S.mode !== 'quiz') return; const Q = S.quiz;
-  if (b.dataset.q) startQuiz(b.dataset.q); else if ('quit' in b.dataset) quizMenu();
+  if (b.dataset.q) startQuiz(b.dataset.q); else if ('quit' in b.dataset) quizMenu(); else if ('hint' in b.dataset) hint();
+  else if ('mistakes' in b.dataset) startQuiz('mix', mistakes()); else if ('again' in b.dataset) startQuiz('mix', S.last.wrong); else if ('replay' in b.dataset) startQuiz(S.last.round, S.last.pool);
   else if ('next' in b.dataset) { if (++Q.i < Q.items.length) { if (innerWidth <= 800) closeSheets(); ask(); } else result(); }
   else if (b.dataset.a && !Q.done) { Q.picked = b.dataset.a; const r = Q.type === 'capital' ? capName(Q.q) : Q.q.name; answer(Q.picked === r, Q.type === 'capital' ? `The capital of ${Q.q.name} is ${Q.q.capital}.` : `This is ${r}.`); }
 });
@@ -325,7 +362,7 @@ svg.addEventListener('keydown', e => {
   else if (e.key === 'Enter' || e.key === ' ') { const id = stateAt(e.target); if (S.mode === 'quiz') quizTap([W / 2, H / 2], id); else if (S.mode === 'compare') { if (id) { C[nextC] = id; nextC ^= 1; compare(); } } else if (id) select(id); } else return;
   e.preventDefault();
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && S.mode === 'explore' && (S.sel || S.place)) { S.place = null; select(null); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.mode === 'explore' && (S.sel || S.place || S.view)) goStart(); });
 function place([x, y]) { const t = $('tip'); t.style.left = Math.min(x + 14, W - t.offsetWidth - 6) + 'px'; t.style.top = Math.max(6, y - 34) + 'px'; }
 function tipAt(text, at) { $('tip').textContent = text; $('tip').hidden = false; place(at); }
 function hideTip() { $('tip').hidden = true; }
@@ -336,15 +373,16 @@ function openSheet(id) { closeSheets(); $(id).classList.add('open'); }
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomAt(+b.dataset.z));
-$('back').onclick = () => { S.place = null; select(null); };
+function goStart() { S.place = null; if (S.view) { S.view = ''; S.on = new Set(['capital']); buildLayers(); } select(null); }
+$('back').onclick = goStart; $('mapHint').onclick = hint;
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function setMode(m) {
-  S.mode = m; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  S.mode = m; $('mapHint').hidden = true; $('openRight').textContent = m === 'compare' ? 'Compare' : 'Quiz'; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   $('tableView').hidden = m !== 'table'; $('stage').hidden = $('right').hidden = m === 'table'; $('left').hidden = m === 'table' || m === 'quiz'; document.querySelector('main').classList.toggle('two', m === 'quiz'); $('search').value = '';
-  document.querySelector('[data-open=left]').hidden = m === 'quiz'; $('prompt').hidden = true; S.quiz = null; S.place = null; $('cross').setAttribute('hidden', ''); svg.classList.remove('pick');
+  document.querySelector('[data-open=left]').hidden = m === 'quiz'; $('prompt').hidden = true; S.quiz = null; S.place = null; if (S.view) { S.view = ''; S.on = new Set(['capital']); buildLayers(); } $('cross').setAttribute('hidden', ''); svg.classList.remove('pick');
   DATA.states.forEach((s, i) => s.el.setAttribute('aria-label', m === 'quiz' ? 'Region ' + (i + 1) : s.name));
   if (m === 'table') return table();
-  measure(); select(null); paint(); closeSheets(); if (m === 'compare') { compare(); openSheet('right'); } if (m === 'quiz') { quizMenu(); openSheet('right'); }
+  measure(); select(null); paint(); closeSheets(); if (m === 'explore') { openSheet('right'); home(); } if (m === 'compare') { compare(); openSheet('right'); } if (m === 'quiz') { quizMenu(); openSheet('right'); }
 }
 $('colour').innerHTML = `<option value="political">States (political)</option><optgroup label="Statistics">${STATS.map(s => `<option value="${s.k}">${s.n}</option>`).join('')}</optgroup>${['Crop', 'Mineral'].map(g => `<optgroup label="Leading ${g.toLowerCase()} producers">${DATA.producers.filter(p => p.group === g).map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`).join('')}`;
 $('colour').onchange = e => { S.colour = e.target.value; paint(); if (S.sel) document.querySelectorAll('#gDistricts path').forEach(p => p.style.fill = fillOf(byId[S.sel])); };
@@ -352,14 +390,15 @@ function buildLayers() {
   const groups = [...new Set(DATA.layers.map(l => l.group))];
   $('layers').innerHTML = `<label class="layer"><input type="checkbox" value="capital"${S.on.has('capital') ? ' checked' : ''}><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/></svg><span>State capitals</span></label>` + groups.map(g => {
     const ls = DATA.layers.filter(l => l.group === g).map(l => [l, DATA.places.filter(p => p.layer === l.id && visible(p)).length]).filter(x => x[1]);
-    return ls.length ? `<h3>${g}</h3>` + ls.map(([l, n]) => `<label class="layer"><input type="checkbox" value="${l.id}"${S.on.has(l.id) ? ' checked' : ''}>${icon(l)}<span>${l.name}</span><small>${n}</small></label>`).join('') : '';
+    return ls.length ? `<details${ls.some(([l]) => S.on.has(l.id)) ? ' open' : ''}><summary>${g} <small>${ls.reduce((n, x) => n + x[1], 0)}</small></summary>` + ls.map(([l, n]) => `<label class="layer"><input type="checkbox" value="${l.id}"${S.on.has(l.id) ? ' checked' : ''}>${icon(l)}<span>${l.name}</span><small>${n}</small></label>`).join('') + '</details>' : '';
   }).join('');
   $('toggleAll').textContent = S.on.size > 1 ? 'Hide all' : 'Show all';
   $('boardNote').textContent = { '': '', C: 'Only the places on the official CBSE 2026-27 map list.', c: 'The CBSE map list, plus places for the Class 9 and 10 history topics. Choose "CBSE map list only" to practise for the map question.', I: 'History places are for learning the story; the ICSE map question is in Geography. The ICSE map list is mostly physical features (mountains, rivers, plains, winds). Those are not on this political map, so revise them separately.', S: 'A common core for all state boards. Check your own board\'s syllabus for its exact list.' }[S.board];
 }
 $('layers').onchange = e => { e.target.checked ? S.on.add(e.target.value) : S.on.delete(e.target.value); $('toggleAll').textContent = S.on.size > 1 ? 'Hide all' : 'Show all'; drawOver(); };
 $('toggleAll').onclick = () => { const all = S.on.size <= 1; S.on = new Set(all ? ['capital', ...DATA.layers.map(l => l.id)] : []); buildLayers(); drawOver(); };
-$('board').onchange = e => { S.board = e.target.value; buildLayers(); if (S.mode === 'quiz') quizMenu(); else if (S.mode === 'explore') card(); drawOver(); };
+function setBoard(v) { S.board = $('board').value = v; store.set({ ...store.get(), board: v }); buildLayers(); if (S.mode === 'quiz') quizMenu(); else if (S.mode === 'explore') card(); drawOver(); }
+$('board').onchange = e => setBoard(e.target.value);
 // search: plain list of names, the browser does the matching
 const index = new Map(), add = (k, f) => { if (!index.has(k.toLowerCase())) { index.set(k.toLowerCase(), f); $('names').append(new Option('', k)); } };
 for (const s of DATA.states) { const go = () => select(s.id); add(s.name, go); if (s.alias) add(s.alias, go); }
@@ -372,5 +411,5 @@ $('search').addEventListener('keydown', e => { if (e.key === 'Enter') search(); 
 
 function measure() { const r = $('stage').getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; $('cross').setAttribute('transform', `translate(${W / 2} ${H / 2})`); }
 let first = true;
-new ResizeObserver(() => { const c = toWorld([W / 2, H / 2]); measure(); if ($('stage').hidden) return; if (first) { first = false; V.k = fitK(); V.x = W / 2 - (INDIA[0] + INDIA[2]) / 2 * V.k; V.y = H / 2 - (INDIA[1] + INDIA[3]) / 2 * V.k; } else { V.x = W / 2 - c[0] * V.k; V.y = H / 2 - c[1] * V.k; } apply(); }).observe($('stage'));
-S.on.add('capital'); buildLayers(); paint(); card();
+new ResizeObserver(() => { const c = toWorld([W / 2, H / 2]); measure(); if ($('stage').hidden) return; if (first) { first = false; V.k = fitK(); V.x = W / 2 - (INDIA[0] + INDIA[2]) / 2 * V.k; V.y = H / 2 - (INDIA[1] + INDIA[3]) / 2 * V.k; if (innerWidth <= 800) home(); } else { V.x = W / 2 - c[0] * V.k; V.y = H / 2 - c[1] * V.k; } apply(); }).observe($('stage'));
+$('board').value = S.board; S.on.add('capital'); buildLayers(); paint(); card(); openSheet('right');
