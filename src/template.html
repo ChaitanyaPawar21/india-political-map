@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India Political Map for Class 10</title>
+<meta name="claude:search" content="Interactive political map of India for Class 10 students on CBSE, ICSE and State Boards. Click any of the 28 states and 8 union territories for districts and statistics, switch on history events from Harappan sites to Independence and syllabus places such as dams, mines and ports, compare states, sort a table, and practise map pointing quizzes. Looks like a school atlas page.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>India Political Map</h1>
+  <nav aria-label="Mode">
+    <button data-mode="explore" aria-pressed="true">Explore</button>
+    <button data-mode="compare" aria-pressed="false">Compare</button>
+    <button data-mode="table" aria-pressed="false">Table</button>
+    <button data-mode="quiz" aria-pressed="false">Quiz</button>
+  </nav>
+  <label class="field search"><span class="vh">Search states, capitals, districts and places</span>
+    <input id="search" list="names" placeholder="Search a state, capital, district or place" autocomplete="off"><datalist id="names"></datalist></label>
+  <label class="field">Board
+    <select id="board"><option value="">All boards</option><option value="c">CBSE Class 9 and 10</option><option value="C">CBSE map list only</option><option value="I">ICSE</option><option value="S">State Board</option></select></label>
+</header>
+<main>
+  <aside id="left" aria-label="Map layers">
+    <button class="close" data-close="left">Close</button>
+    <label class="field stack">Colour the map by <select id="colour"></select></label>
+    <div id="legend"></div>
+    <div class="row"><h2>Places</h2><button id="toggleAll" class="link">Show all</button></div>
+    <div id="layers"></div>
+    <p id="boardNote" class="note"></p>
+  </aside>
+  <section id="stage" aria-label="Map">
+    <svg id="map" tabindex="0" role="application" aria-label="Map of India. Arrow keys move, plus and minus zoom, Tab moves between states, Enter opens one, Escape goes back.">
+      <g id="world"><g id="gStates"></g><g id="gDistricts"></g><path id="march"/><path id="outline"/></g>
+      <g id="over"></g>
+      <g id="cross" hidden><path d="M-14 0h10M4 0h10M0 -14v10M0 4v10"/></g>
+    </svg>
+    <div id="prompt" hidden></div>
+    <button id="back" hidden>Back to India</button>
+    <div id="zoom"><button data-z="1.6" aria-label="Zoom in">+</button><button data-z="0.625" aria-label="Zoom out">&minus;</button></div>
+    <div id="sheetButtons"><button data-open="left">Layers</button><button data-open="right">Details</button></div>
+    <div id="tip" role="status" hidden></div>
+  </section>
+  <aside id="right" aria-label="Details"><button class="close" data-close="right">Close</button><div id="panel" aria-live="polite"></div></aside>
+  <section id="tableView" hidden aria-label="All states and union territories"></section>
+</main>
+<script>/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
